@@ -973,7 +973,10 @@ function sakeObjectToRow(s){
 }
 
 /* Supabaseから全銘柄を読み込み、成功すればSAKE_DATAを差し替えて再描画する。
-   未接続・失敗時は何もしない（ローカルのデータのまま動き続ける）。 */
+   未接続・失敗時は何もしない（ローカルのデータのまま動き続ける）。
+   あわせて sake_i18n テーブルも読み込み、SAKE_I18N にマージする。
+   これにより、今後Supabaseの sake_i18n に翻訳行を追加するだけで、
+   index.html 側を書き換えなくてもサイトに自動反映されるようになる。 */
 async function refreshSakeDataFromSupabase(){
   if(!supabaseClient) return;
   try{
@@ -982,6 +985,7 @@ async function refreshSakeDataFromSupabase(){
     if(!data || data.length===0) return; // まだ1件もない場合はデフォルトのまま表示
     SAKE_DATA = data.map(sakeRowToObject);
     localStorage.setItem("sakemiru_sake_data", JSON.stringify(SAKE_DATA));
+    await refreshSakeI18nFromSupabase();
     buildFilters();
     renderList();
     if(pendingRouteSakeId && SAKE_DATA.some(s=>s.id===pendingRouteSakeId)){
@@ -989,6 +993,43 @@ async function refreshSakeDataFromSupabase(){
       pendingRouteSakeId = null;
     }
   }catch(e){ console.error("sake table load exception:", e); }
+}
+
+/* sake_i18n テーブルの内容を SAKE_I18N にマージする。
+   HTML内に元から埋め込まれている翻訳（フォールバック）は残しつつ、
+   DB側に同じ id/言語の行があればそちらで上書きする。 */
+async function refreshSakeI18nFromSupabase(){
+  if(!supabaseClient) return;
+  try{
+    const { data, error } = await supabaseClient.from("sake_i18n").select("*");
+    if(error){ console.warn("sake_i18n table load error:", error); return; }
+    if(!data) return;
+    data.forEach(row=>{
+      if(!row.sake_id || !row.lang) return;
+      if(!SAKE_I18N[row.sake_id]) SAKE_I18N[row.sake_id] = {};
+      SAKE_I18N[row.sake_id][row.lang] = {
+        name: row.name || "",
+        brewery: row.brewery || "",
+        history: row.history || "",
+        breweryHistory: row.brewery_history || "",
+        pairing: Array.isArray(row.pairing) ? row.pairing : []
+      };
+    });
+  }catch(e){ console.error("sake_i18n table load exception:", e); }
+}
+
+/* 管理者ログイン時のみ、指定言語の翻訳をDBへ保存する。 */
+async function saveSakeI18nToSupabase(sakeId, lang, tr){
+  if(!supabaseClient || !sakemiruIsAdmin) return {ok:false};
+  const row = {
+    sake_id: sakeId, lang: lang,
+    name: tr.name||"", brewery: tr.brewery||"",
+    history: tr.history||"", brewery_history: tr.breweryHistory||"",
+    pairing: tr.pairing||[], updated_at: new Date().toISOString()
+  };
+  const { error } = await supabaseClient.from("sake_i18n").upsert(row, {onConflict:"sake_id,lang"});
+  if(error){ showToast("翻訳の保存エラー: "+error.message); return {ok:false,error}; }
+  return {ok:true};
 }
 
 /* 管理者ログイン時のみDBへ書き込む。未ログインならこの端末のみに保存。 */
@@ -1117,10 +1158,246 @@ function persistSakeData(){
 }
 let SAKE_DATA = loadSakeData();
 
-/* 銘柄名・説明文などコンテンツの翻訳。実データ投入時にまだ多言語訳を作成していないため、
-   現時点では空にしています（すべて日本語へ自動フォールバックします）。
-   翻訳を追加する場合は、旧デモと同じ形式で id ごとに en / zh-CN / zh-TW / ko / id を追加してください。 */
-const SAKE_I18N = {};
+/* 銘柄名・説明文などコンテンツの翻訳。
+   旧デモと同じ形式で id ごとに en / zh-CN / zh-TW / ko / id の訳を保持しています。
+   新しい銘柄を追加した際は、この後に同じ形式でエントリーを追加してください。 */
+const SAKE_I18N = {
+  "dassai-45": {
+    "en": {
+      name:"Dassai Junmai Daiginjo 45", brewery:"Asahi Shuzo",
+      history:"・A junmai daiginjo milled to 45%, launched in 2019 as an upgrade from the earlier \"50\"\n・Gorgeous ginjo aroma reminiscent of ripe apple and pear\n・Gentle sweetness balanced by clean acidity, easy to drink again and again\n・The standard entry point into the Dassai lineup\n・High production volume keeps it easy to find (difficulty 1.0) — reliably in stock at retail and online at list price",
+      breweryHistory:"・A brewery based in Iwakuni, Yamaguchi Prefecture\n・Built a system where sake-making relies on data shared by the whole team, not just a master brewer's intuition\n・Committed to brewing only junmai daiginjo made from Yamada Nishiki rice\n・Overcame a period of financial hardship by focusing on quality-first brewing\n・Grew \"Dassai\" into a brand known both in Japan and internationally",
+      pairing:[
+        {food:"Prosciutto and pear carpaccio", why:"The apple and pear notes in the ginjo aroma echo the fruit in the dish."},
+        {food:"Dashimaki tamago (rolled omelet)", why:"The gentle sweetness doesn't fight the dashi's umami, leaving a soft finish."},
+        {food:"White fish carpaccio", why:"The clean acidity cuts through the olive oil and brings out the fish's sweetness."}
+      ]
+    },
+    "zh-CN": {
+      name:"獭祭 纯米大吟酿45", brewery:"旭酒造",
+      history:"・将山田锦精磨至45%酿造的纯米大吟酿，2019年从前代「50」升级而来\n・散发成熟苹果与洋梨般华丽的吟酿香\n・清爽的酸味搭配温和甜味，口感均衡不腻\n・作为獭祭系列的入门款而广受欢迎\n・产量流通量大，入手难度低（1.0），在门店和网购渠道均能以定价稳定购得",
+      breweryHistory:"・酒藏位于山口县岩国市\n・不只依赖杜氏的经验与直觉，全体员工以数据为依据进行酿造\n・坚持只酿造使用山田锦的纯米大吟酿\n・曾经历经营困境，凭借品质至上的酿造理念重振旗鼓\n・将「獭祭」打造成国内外知名度很高的品牌",
+      pairing:[
+        {food:"生火腿洋梨卡帕乔", why:"吟酿香中的苹果与洋梨气息，与料理中的果香相互呼应。"},
+        {food:"日式高汤煎蛋卷", why:"温和的甜味不会与高汤的鲜味冲突，余味柔和。"},
+        {food:"白身鱼卡帕乔", why:"清爽的酸味能洗去橄榄油的油腻，衬托出鱼肉的甘甜。"}
+      ]
+    },
+    "zh-TW": {
+      name:"獺祭 純米大吟釀45", brewery:"旭酒造",
+      history:"・將山田錦精磨至45%釀造的純米大吟釀，2019年由前代「50」升級而來\n・散發成熟蘋果與洋梨般華麗的吟釀香\n・清爽的酸味搭配溫和甜味，口感均衡不膩\n・作為獺祭系列的入門款而廣受歡迎\n・產量流通量大，取得難度低（1.0），在門市及網購通路都能以定價穩定購得",
+      breweryHistory:"・酒藏位於山口縣岩國市\n・不只依賴杜氏的經驗與直覺，全體員工以數據為依據進行釀造\n・堅持只釀造使用山田錦的純米大吟釀\n・曾經歷經營困境，憑藉品質至上的釀造理念重振旗鼓\n・將「獺祭」打造成國內外知名度極高的品牌",
+      pairing:[
+        {food:"生火腿洋梨卡帕喬", why:"吟釀香中的蘋果與洋梨氣息，與料理中的果香相互呼應。"},
+        {food:"日式高湯煎蛋捲", why:"溫和的甜味不會與高湯的鮮味衝突，餘韻柔和。"},
+        {food:"白身魚卡帕喬", why:"清爽的酸味能洗去橄欖油的油膩，襯托出魚肉的甘甜。"}
+      ]
+    },
+    "ko": {
+      name:"닷사이 준마이다이긴조 45", brewery:"아사히 주조",
+      history:"・야마다니시키를 45%까지 깎아 빚은 준마이다이긴조로, 2019년 이전의 「50」에서 등급을 높여 탄생\n・잘 익은 사과와 서양배를 연상시키는 화려한 긴조 향이 특징\n・깔끔한 산미를 동반한 은은한 단맛으로 물리지 않는 밸런스\n・닷사이 시리즈의 입문 대표주\n・생산·유통량이 많아 구하기 쉬운 편(난이도 1.0). 정가 그대로 매장과 온라인에서 안정적으로 구매 가능",
+      breweryHistory:"・야마구치현 이와쿠니시에 위치한 양조장\n・도지(杜氏)의 감과 경험에만 의존하지 않고 전 직원이 데이터에 기반해 양조하는 체계를 확립\n・야마다니시키를 사용한 준마이다이긴조만을 계속 빚는다는 명확한 방침을 가짐\n・한때 경영난을 겪었지만 품질 중심의 양조로 재기한 역사를 지님\n・「닷사이」를 국내외에서 높은 인지도를 가진 브랜드로 키워냄",
+      pairing:[
+        {food:"생햄과 서양배 카르파초", why:"사과와 서양배를 연상시키는 긴조 향이 요리의 과일 향과 어우러집니다."},
+        {food:"다시마키 다마고(달걀말이)", why:"은은한 단맛이 다시 국물의 감칠맛과 부딪히지 않아 부드러운 여운을 남깁니다."},
+        {food:"흰살생선 카르파초", why:"깔끔한 산미가 올리브오일의 기름기를 씻어내며 생선의 단맛을 살립니다."}
+      ]
+    },
+    "id": {
+      name:"Dassai Junmai Daiginjo 45", brewery:"Asahi Shuzo",
+      history:"・Junmai daiginjo yang digiling hingga 45%, diluncurkan tahun 2019 sebagai peningkatan dari \"50\" sebelumnya\n・Aroma ginjo yang mewah, mengingatkan pada apel matang dan pir\n・Manis lembut yang diimbangi keasaman bersih, enak diminum terus-menerus\n・Sake standar sebagai pintu masuk ke jajaran Dassai\n・Produksi dan distribusinya besar sehingga mudah ditemukan (tingkat kesulitan 1.0) — tersedia stabil di toko maupun online dengan harga resmi",
+      breweryHistory:"・Penyulingan berbasis di Iwakuni, Prefektur Yamaguchi\n・Membangun sistem pembuatan sake berbasis data yang melibatkan seluruh karyawan, bukan hanya insting toji (kepala pembuat sake)\n・Berkomitmen hanya membuat junmai daiginjo dari beras Yamada Nishiki\n・Pernah melewati masa sulit secara finansial dan bangkit lewat fokus pada kualitas\n・Membesarkan \"Dassai\" menjadi merek yang dikenal luas di dalam dan luar negeri",
+      pairing:[
+        {food:"Carpaccio prosciutto dan pir", why:"Aroma apel dan pir pada ginjo beresonansi dengan buah dalam hidangan."},
+        {food:"Dashimaki tamago (telur gulung)", why:"Manisnya yang lembut tidak bentrok dengan umami dashi, meninggalkan rasa akhir yang halus."},
+        {food:"Carpaccio ikan putih", why:"Keasaman yang bersih membersihkan minyak zaitun dan mengangkat manisnya ikan."}
+      ]
+    }
+  },
+  "dassai-23": {
+    "en": {
+      name:"Dassai Junmai Daiginjo Migaki Niwarisanbu (23)", brewery:"Asahi Shuzo",
+      history:"・The pinnacle of the Dassai lineup, painstakingly milled down to 23% over more than 7 days\n・77% of the rice grain's outer layer is polished away, leaving a clear, impurity-free character\n・Notable for its gorgeous aroma and refined, honey-like sweetness\n・A clean, crisp finish with an elegant lingering note\n・A rare sake that takes considerable time and effort to mill and brew, so it's somewhat harder to find (difficulty 3.3) — a popular label that often sells out, especially in demand as a gift",
+      breweryHistory:"・A brewery based in Iwakuni, Yamaguchi Prefecture\n・Built a system where sake-making relies on data shared by the whole team, not just a master brewer's intuition\n・Committed to brewing only junmai daiginjo made from Yamada Nishiki rice\n・Overcame a period of financial hardship by focusing on quality-first brewing\n・Grew \"Dassai\" into a brand known both in Japan and internationally",
+      pairing:[
+        {food:"Kombu-cured amadai (tilefish)", why:"The gorgeous aroma echoes the umami of the kombu, pairing beautifully with delicate fish dishes."},
+        {food:"Prosciutto and melon", why:"The honey-like sweetness layers with the melon's sweetness, extending the finish."},
+        {food:"Kuri kinton (sweet chestnut purée)", why:"The rice's refined sweetness harmonizes with the chestnut, and the crisp finish resets the palate."}
+      ]
+    },
+    "zh-CN": {
+      name:"獭祭 纯米大吟酿 磨二割三分（23）", brewery:"旭酒造",
+      history:"・精磨山田锦至23%，耗时7天以上精心打磨而成，是獭祭系列的巅峰之作\n・削去米粒外层77%，酒质清澈无杂味\n・以华丽的香气与蜂蜜般高雅的甜味著称\n・收尾干净利落，余韵优雅\n・因精米与酿造耗时耗工，较为稀有，入手难度略高（3.3）。人气款式容易缺货售罄，也是送礼需求集中的热门商品",
+      breweryHistory:"・酒藏位于山口县岩国市\n・不只依赖杜氏的经验与直觉，全体员工以数据为依据进行酿造\n・坚持只酿造使用山田锦的纯米大吟酿\n・曾经历经营困境，凭借品质至上的酿造理念重振旗鼓\n・将「獭祭」打造成国内外知名度很高的品牌",
+      pairing:[
+        {food:"昆布腌黄鱼", why:"华丽的香气与昆布的鲜味相互呼应，与高雅的鱼料理十分相配。"},
+        {food:"生火腿哈密瓜", why:"蜂蜜般的甜味与哈密瓜的甜味交叠，让余韵更加悠长。"},
+        {food:"栗子金团", why:"米的优雅甜味与栗子的风味协调，干净的收尾能够中和甜腻感。"}
+      ]
+    },
+    "zh-TW": {
+      name:"獺祭 純米大吟釀 磨二割三分（23）", brewery:"旭酒造",
+      history:"・精磨山田錦至23%，耗時7天以上精心打磨而成，是獺祭系列的巔峰之作\n・削去米粒外層77%，酒質清澈無雜味\n・以華麗的香氣與蜂蜜般高雅的甜味著稱\n・收尾乾淨俐落，餘韻優雅\n・因精米與釀造耗時耗工，較為稀有，取得難度略高（3.3）。人氣款式容易缺貨售罄，也是送禮需求集中的熱門商品",
+      breweryHistory:"・酒藏位於山口縣岩國市\n・不只依賴杜氏的經驗與直覺，全體員工以數據為依據進行釀造\n・堅持只釀造使用山田錦的純米大吟釀\n・曾經歷經營困境，憑藉品質至上的釀造理念重振旗鼓\n・將「獺祭」打造成國內外知名度極高的品牌",
+      pairing:[
+        {food:"昆布醃甘鯛", why:"華麗的香氣與昆布的鮮味相互呼應，與高雅的魚料理十分相配。"},
+        {food:"生火腿哈密瓜", why:"蜂蜜般的甜味與哈密瓜的甜味交疊，讓餘韻更加悠長。"},
+        {food:"栗子金團", why:"米的優雅甜味與栗子的風味協調，乾淨的收尾能中和甜膩感。"}
+      ]
+    },
+    "ko": {
+      name:"닷사이 준마이다이긴조 미가키니와리산부(23)", brewery:"아사히 주조",
+      history:"・야마다니시키를 23%까지 7일 이상 정성껏 깎아 빚은 닷사이 시리즈의 최고봉\n・쌀 겉면의 77%를 깎아내 잡미 없이 투명한 술맛을 구현\n・화려한 향과 꿀을 연상시키는 고급스러운 단맛이 특징\n・깔끔하게 떨어지는 뒷맛으로 여운도 고급스러움\n・정미와 양조에 시간과 수고가 많이 드는 희소주로 구하기 다소 어려움(난이도 3.3). 인기 제품이라 품절되기 쉽고 선물용 수요도 집중됨",
+      breweryHistory:"・야마구치현 이와쿠니시에 위치한 양조장\n・도지(杜氏)의 감과 경험에만 의존하지 않고 전 직원이 데이터에 기반해 양조하는 체계를 확립\n・야마다니시키를 사용한 준마이다이긴조만을 계속 빚는다는 명확한 방침을 가짐\n・한때 경영난을 겪었지만 품질 중심의 양조로 재기한 역사를 지님\n・「닷사이」를 국내외에서 높은 인지도를 가진 브랜드로 키워냄",
+      pairing:[
+        {food:"옥돔 다시마 절임", why:"화려한 향과 다시마의 감칠맛이 어우러져 고급스러운 생선 요리와 잘 맞습니다."},
+        {food:"생햄 멜론", why:"꿀 같은 단맛이 멜론의 단맛과 겹쳐져 여운이 길게 이어집니다."},
+        {food:"군밤 킨톤(밤 페이스트)", why:"쌀의 고급스러운 단맛이 밤의 풍미와 조화를 이루고, 깔끔한 뒷맛이 단맛을 정리해 줍니다."}
+      ]
+    },
+    "id": {
+      name:"Dassai Junmai Daiginjo Migaki Niwarisanbu (23)", brewery:"Asahi Shuzo",
+      history:"・Puncak jajaran Dassai, digiling dengan teliti hingga 23% selama lebih dari 7 hari\n・77% bagian luar butir beras digiling habis, menghasilkan karakter yang jernih tanpa rasa asing\n・Dikenal dengan aroma yang mewah dan manis lembut menyerupai madu\n・Finish yang bersih dan tajam dengan gaung rasa yang elegan\n・Sake langka yang membutuhkan waktu dan usaha besar dalam penggilingan serta pembuatannya, sehingga agak sulit ditemukan (tingkat kesulitan 3.3) — label populer yang sering habis terjual, terutama diminati sebagai hadiah",
+      breweryHistory:"・Penyulingan berbasis di Iwakuni, Prefektur Yamaguchi\n・Membangun sistem pembuatan sake berbasis data yang melibatkan seluruh karyawan, bukan hanya insting toji\n・Berkomitmen hanya membuat junmai daiginjo dari beras Yamada Nishiki\n・Pernah melewati masa sulit secara finansial dan bangkit lewat fokus pada kualitas\n・Membesarkan \"Dassai\" menjadi merek yang dikenal luas di dalam dan luar negeri",
+      pairing:[
+        {food:"Amadai (tilefish) yang diawetkan kombu", why:"Aroma mewahnya beresonansi dengan umami kombu, cocok untuk hidangan ikan yang elegan."},
+        {food:"Prosciutto dan melon", why:"Manis seperti madu berpadu dengan manisnya melon, memperpanjang gaung rasa."},
+        {food:"Kuri kinton (pure kastanye manis)", why:"Manis elegan dari beras selaras dengan rasa kastanye, dan finish yang tajam menyeimbangkan rasa manisnya."}
+      ]
+    }
+  },
+  "hakkaisan-tokubetsu-honjozo": {
+    "en": {
+      name:"Hakkaisan Tokubetsu Honjozo", brewery:"Hakkaisan Jozo",
+      history:"・Brewed with \"Raiden-sama no Shimizu,\" mountain spring water filtered through Mt. Hakkai in Minamiuonuma, Niigata\n・Gohyakumangoku and other sake rice milled to 55% for a soft, smooth mouthfeel\n・A crisp, dry (tanrei karakuchi) style that holds its balance whether served chilled or warmed\n・A long-loved everyday table sake\n・A high-volume flagship product with wide distribution, making it very easy to find (difficulty 0.5) — easy to buy at list price from supermarkets and liquor stores alike",
+      breweryHistory:"・A brewery based in Minamiuonuma, Niigata Prefecture\n・Brews using mountain spring water from a heavy-snowfall region and carefully selected sake rice\n・Holds to the motto \"good sake, for many people\"\n・Has technique and equipment built up over years of training\n・Cares as much about the quality of everyday standard sake as it does about sake for special occasions",
+      pairing:[
+        {food:"Grilled salted hokke (Atka mackerel)", why:"The crisp, dry finish sits well alongside the fatty, salty fish, cleaning up the aftertaste."},
+        {food:"Fried chicken karaage", why:"The light acidity resets the palate from the oil, and warming the sake opens up more umami."},
+        {food:"Saikyo-grilled silver salmon", why:"The clean dry finish tightens up the sweet-salty miso glaze."}
+      ]
+    },
+    "zh-CN": {
+      name:"八海山 特别本酿造", brewery:"八海酿造",
+      history:"・使用新潟县南魚沼市八海山伏流水「雷电样之清水」作为酿造用水\n・将五百万石等酒米精磨至55%，成就柔和的口感\n・干净利落的淡丽辛口，无论冷饮还是温热都不失平衡\n・多年来深受喜爱的日常佐餐定番酒\n・作为大量生产的招牌商品，流通量丰富，入手难度极低（0.5），超市和酒铺也能以定价轻松购得",
+      breweryHistory:"・酒藏位于新潟县南魚沼市\n・使用豪雪地带的伏流水与精选酒米进行酿造\n・以「把好酒带给更多人」为宗旨\n・拥有多年磨练积累的技术与设备\n・不仅重视特别场合的美酒，也坚持日常定番酒的品质",
+      pairing:[
+        {food:"盐烤花鱼干", why:"淡丽辛口的干爽收尾与油脂丰富、咸香的鱼肉相得益彰，让余味更清爽。"},
+        {food:"日式炸鸡块", why:"轻盈的酸味能中和油腻感，温酒饮用时鲜味更加开阔。"},
+        {food:"西京烧银鲑", why:"干净利落的辛口能收束味噌的咸甜滋味。"}
+      ]
+    },
+    "zh-TW": {
+      name:"八海山 特別本釀造", brewery:"八海釀造",
+      history:"・使用新潟縣南魚沼市八海山伏流水「雷電樣之清水」作為釀造用水\n・將五百萬石等酒米精磨至55%，成就柔和的口感\n・乾淨俐落的淡麗辛口，無論冷飲還是溫熱都不失平衡\n・多年來深受喜愛的日常佐餐定番酒\n・作為大量生產的招牌商品，流通量豐富，取得難度極低（0.5），超市和酒鋪也能以定價輕鬆購得",
+      breweryHistory:"・酒藏位於新潟縣南魚沼市\n・使用豪雪地帶的伏流水與精選酒米進行釀造\n・以「把好酒帶給更多人」為宗旨\n・擁有多年磨練積累的技術與設備\n・不僅重視特別場合的美酒，也堅持日常定番酒的品質",
+      pairing:[
+        {food:"鹽烤花魚", why:"淡麗辛口的乾爽收尾與油脂豐富、鹹香的魚肉相得益彰，讓餘味更清爽。"},
+        {food:"日式炸雞塊", why:"輕盈的酸味能中和油膩感，溫酒飲用時鮮味更加開闊。"},
+        {food:"西京燒銀鮭", why:"乾淨俐落的辛口能收束味噌的鹹甜滋味。"}
+      ]
+    },
+    "ko": {
+      name:"핫카이산 도쿠베쓰 혼조조", brewery:"핫카이 조조",
+      history:"・니가타현 미나미우오누마시, 핫카이산의 복류수 「라이덴사마노 시미즈」를 양조용수로 사용\n・고햐쿠만고쿠 등의 술쌀을 55%까지 깎아 부드러운 목넘김을 완성\n・깔끔하게 떨어지는 담려 신구치(淡麗辛口)로 차게 마셔도 데워 마셔도 밸런스가 흐트러지지 않음\n・오랫동안 사랑받아온 일상의 반주 스테디셀러\n・대량 생산되는 대표 상품으로 유통량이 풍부해 구하기가 매우 쉬움(난이도 0.5). 슈퍼나 주류점에서도 정가로 쉽게 구매 가능",
+      breweryHistory:"・니가타현 미나미우오누마시에 위치한 양조장\n・폭설 지대의 복류수와 엄선한 술쌀로 양조\n・「좋은 술을 많은 사람에게」를 모토로 내세움\n・오랜 수련으로 쌓아온 기술과 설비를 보유\n・특별한 날의 술뿐 아니라 일상에 다가서는 스테디셀러의 품질에도 신경 씀",
+      pairing:[
+        {food:"호케(임연수어) 소금구이", why:"기름지고 짭짤한 생선에 담려 신구치의 깔끔함이 어우러져 뒷맛을 산뜻하게 정리합니다."},
+        {food:"가라아게(닭튀김)", why:"산뜻한 산미가 기름기를 씻어주고, 데워 마시면 감칠맛이 더 열립니다."},
+        {food:"은연어 사이쿄야키", why:"된장의 달콤짭짤함에 깔끔한 신구치가 전체를 조여줍니다."}
+      ]
+    },
+    "id": {
+      name:"Hakkaisan Tokubetsu Honjozo", brewery:"Hakkaisan Jozo",
+      history:"・Dibuat dengan air mata air pegunungan \"Raiden-sama no Shimizu\" dari Gunung Hakkai di Minamiuonuma, Niigata\n・Beras sake seperti Gohyakumangoku digiling hingga 55% untuk menghasilkan rasa yang lembut\n・Gaya tanrei karakuchi (kering, ringan) yang tajam, tetap seimbang baik diminum dingin maupun hangat\n・Sake meja sehari-hari yang sudah lama disukai\n・Produk unggulan dengan produksi besar dan distribusi luas sehingga sangat mudah ditemukan (tingkat kesulitan 0.5) — mudah dibeli dengan harga resmi di supermarket maupun toko minuman",
+      breweryHistory:"・Penyulingan berbasis di Minamiuonuma, Prefektur Niigata\n・Menggunakan air mata air dari daerah bersalju lebat dan beras sake pilihan\n・Berpegang pada moto \"sake yang baik, untuk banyak orang\"\n・Memiliki teknik dan peralatan yang diasah selama bertahun-tahun\n・Sama pedulinya terhadap kualitas sake harian seperti halnya sake untuk acara khusus",
+      pairing:[
+        {food:"Hokke bakar asin", why:"Finish tanrei karakuchi yang tajam melengkapi ikan berlemak dan asin, membersihkan rasa akhirnya."},
+        {food:"Ayam goreng karaage", why:"Keasamannya yang ringan menyegarkan dari minyak, dan saat dihangatkan umami-nya semakin terbuka."},
+        {food:"Salmon perak panggang saikyo", why:"Rasa kering yang bersih menyeimbangkan manis-asinnya glasir miso."}
+      ]
+    }
+  },
+  "hakkaisan-junmai-daiginjo": {
+    "en": {
+      name:"Hakkaisan Junmai Daiginjo", brewery:"Hakkaisan Jozo",
+      history:"・A junmai daiginjo brewed from Yamada Nishiki, Gohyakumangoku, and Miyama Nishiki rice, milled to 45%\n・A step up from the Tokubetsu Honjozo, with a fuller ginjo aroma and refined sweetness\n・Retains the clear, crisp finish that Hakkaisan is known for\n・Positioned as a table sake for slightly special occasions\n・Less widely distributed than the standard Tokubetsu Honjozo, so it's a bit harder to find (difficulty 1.4), though it's fairly reliably in stock at stores",
+      breweryHistory:"・A brewery based in Minamiuonuma, Niigata Prefecture\n・Brews using mountain spring water from a heavy-snowfall region and carefully selected sake rice\n・Holds to the motto \"good sake, for many people\"\n・Has technique and equipment built up over years of training\n・Cares as much about the quality of everyday standard sake as it does about sake for special occasions",
+      pairing:[
+        {food:"Sweet shrimp sashimi (amaebi)", why:"The refined sweetness and ginjo aroma echo the shrimp's own delicate sweetness."},
+        {food:"Kombu-cured white fish", why:"The clear, transparent character doesn't compete with the kombu's umami, letting the ingredient shine."},
+        {food:"Chawanmushi (savory egg custard)", why:"The full, rounded sweetness harmonizes with the gentle dashi flavor for an elegant finish."}
+      ]
+    },
+    "zh-CN": {
+      name:"纯米大吟酿 八海山", brewery:"八海酿造",
+      history:"・使用山田锦、五百万石、美山锦精磨至45%酿造的纯米大吟酿\n・拥有比特别本酿造更上一层的吟酿香与饱满高雅的甜味\n・保留了八海山特有的清澈利落口感\n・定位为特别日子里搭配料理享用的佐餐酒\n・流通量比定番的特别本酿造略少，入手难度稍高（1.4），但仍能较稳定地在店头购得",
+      breweryHistory:"・酒藏位于新潟县南魚沼市\n・使用豪雪地带的伏流水与精选酒米进行酿造\n・以「把好酒带给更多人」为宗旨\n・拥有多年磨练积累的技术与设备\n・不仅重视特别场合的美酒，也坚持日常定番酒的品质",
+      pairing:[
+        {food:"甜虾刺身", why:"高雅的甜味与吟酿香和甜虾本身细腻的甜味相互呼应。"},
+        {food:"昆布腌白身鱼", why:"清澈的酒质不会盖过昆布的鲜味，反而衬托出食材本身的味道。"},
+        {food:"茶碗蒸", why:"饱满的甜味与高汤温和的风味相调和，整体高雅协调。"}
+      ]
+    },
+    "zh-TW": {
+      name:"純米大吟釀 八海山", brewery:"八海釀造",
+      history:"・使用山田錦、五百萬石、美山錦精磨至45%釀造的純米大吟釀\n・擁有比特別本釀造更上一層的吟釀香與飽滿高雅的甜味\n・保留了八海山特有的清澈俐落口感\n・定位為特別日子裡搭配料理享用的佐餐酒\n・流通量比定番的特別本釀造略少，取得難度稍高（1.4），但仍能較穩定地在店頭購得",
+      breweryHistory:"・酒藏位於新潟縣南魚沼市\n・使用豪雪地帶的伏流水與精選酒米進行釀造\n・以「把好酒帶給更多人」為宗旨\n・擁有多年磨練積累的技術與設備\n・不僅重視特別場合的美酒，也堅持日常定番酒的品質",
+      pairing:[
+        {food:"甜蝦生魚片", why:"高雅的甜味與吟釀香，和甜蝦本身細膩的甜味相互呼應。"},
+        {food:"昆布醃白身魚", why:"清澈的酒質不會蓋過昆布的鮮味，反而襯托出食材本身的味道。"},
+        {food:"茶碗蒸", why:"飽滿的甜味與高湯溫和的風味相調和，整體高雅協調。"}
+      ]
+    },
+    "ko": {
+      name:"준마이다이긴조 핫카이산", brewery:"핫카이 조조",
+      history:"・야마다니시키・고햐쿠만고쿠・미야마니시키를 45%까지 깎아 빚은 준마이다이긴조\n・특별본조조보다 한 단계 위의 긴조 향과 풍성하고 고급스러운 단맛을 지님\n・핫카이산 특유의 투명하고 깔끔한 맛을 그대로 살린 마무리\n・조금 특별한 날을 위한 반주로 자리매김\n・스테디셀러인 특별본조조보다 유통량이 적어 구하기가 다소 어렵지만(난이도 1.4) 비교적 안정적으로 매장에 진열됨",
+      breweryHistory:"・니가타현 미나미우오누마시에 위치한 양조장\n・폭설 지대의 복류수와 엄선한 술쌀로 양조\n・「좋은 술을 많은 사람에게」를 모토로 내세움\n・오랜 수련으로 쌓아온 기술과 설비를 보유\n・특별한 날의 술뿐 아니라 일상에 다가서는 스테디셀러의 품질에도 신경 씀",
+      pairing:[
+        {food:"단새우 사시미", why:"고급스러운 단맛과 긴조 향이 단새우 특유의 섬세한 단맛과 어우러집니다."},
+        {food:"흰살생선 다시마 절임", why:"투명한 술맛이 다시마의 감칠맛을 해치지 않고 재료 본연의 맛을 살려줍니다."},
+        {food:"자완무시(달걀찜)", why:"풍성한 단맛이 다시 국물의 부드러운 풍미와 조화를 이루어 고급스럽게 마무리됩니다."}
+      ]
+    },
+    "id": {
+      name:"Hakkaisan Junmai Daiginjo", brewery:"Hakkaisan Jozo",
+      history:"・Junmai daiginjo yang dibuat dari beras Yamada Nishiki, Gohyakumangoku, dan Miyama Nishiki, digiling hingga 45%\n・Setingkat lebih tinggi dari Tokubetsu Honjozo, dengan aroma ginjo yang lebih penuh dan manis yang elegan\n・Mempertahankan karakter jernih dan tajam yang menjadi ciri khas Hakkaisan\n・Diposisikan sebagai sake pendamping makan untuk momen yang sedikit istimewa\n・Distribusinya lebih sedikit dibanding Tokubetsu Honjozo yang standar, sehingga agak lebih sulit ditemukan (tingkat kesulitan 1.4), meski masih cukup stabil tersedia di toko",
+      breweryHistory:"・Penyulingan berbasis di Minamiuonuma, Prefektur Niigata\n・Menggunakan air mata air dari daerah bersalju lebat dan beras sake pilihan\n・Berpegang pada moto \"sake yang baik, untuk banyak orang\"\n・Memiliki teknik dan peralatan yang diasah selama bertahun-tahun\n・Sama pedulinya terhadap kualitas sake harian seperti halnya sake untuk acara khusus",
+      pairing:[
+        {food:"Sashimi udang manis (amaebi)", why:"Manis yang elegan dan aroma ginjo beresonansi dengan manisnya udang yang halus."},
+        {food:"Ikan putih yang diawetkan kombu", why:"Karakter yang jernih tidak bersaing dengan umami kombu, membiarkan rasa bahan aslinya menonjol."},
+        {food:"Chawanmushi (custard telur gurih)", why:"Manis yang penuh berpadu dengan rasa dashi yang lembut untuk finish yang elegan."}
+      ]
+    }
+  }
+};
+
+/* 味わいタグの翻訳。フィルターの表示ラベルにのみ使用し、
+   絞り込みキー（元データの日本語文字列）自体は変更しません。 */
+const FLAVOR_I18N = {
+  "フルーティ":{en:"Fruity", "zh-CN":"果香", "zh-TW":"果香", ko:"프루티", id:"Buah-buahan"},
+  "華やか":{en:"Gorgeous", "zh-CN":"华丽", "zh-TW":"華麗", ko:"화려함", id:"Mewah"},
+  "定番":{en:"Classic", "zh-CN":"定番", "zh-TW":"定番", ko:"스테디셀러", id:"Klasik"},
+  "上質":{en:"Premium", "zh-CN":"上品", "zh-TW":"上品", ko:"고급", id:"Premium"},
+  "贈答向き":{en:"Great gift", "zh-CN":"送礼佳选", "zh-TW":"送禮佳選", ko:"선물용", id:"Cocok untuk hadiah"},
+  "淡麗辛口":{en:"Dry & light", "zh-CN":"淡丽辛口", "zh-TW":"淡麗辛口", ko:"담려 신구치", id:"Kering & ringan"},
+  "燗酒向き":{en:"Good warmed", "zh-CN":"适合温饮", "zh-TW":"適合溫飲", ko:"데워 마시기 좋음", id:"Enak dihangatkan"},
+  "上品":{en:"Refined", "zh-CN":"优雅", "zh-TW":"優雅", ko:"우아함", id:"Elegan"},
+  "食中酒":{en:"Table sake", "zh-CN":"佐餐酒", "zh-TW":"佐餐酒", ko:"반주용", id:"Sake pendamping makan"},
+  "やや高級":{en:"Slightly upscale", "zh-CN":"略高级", "zh-TW":"略高級", ko:"약간 고급", id:"Agak mewah"}
+};
+function tFlavor(tag){
+  return (FLAVOR_I18N[tag] && FLAVOR_I18N[tag][currentLang]) || tag;
+}
+
+/* 産地（都道府県）表示の翻訳 */
+const PREFECTURE_I18N = {
+  "山口県":{en:"Yamaguchi", "zh-CN":"山口县", "zh-TW":"山口縣", ko:"야마구치현", id:"Prefektur Yamaguchi"},
+  "新潟県":{en:"Niigata", "zh-CN":"新潟县", "zh-TW":"新潟縣", ko:"니가타현", id:"Prefektur Niigata"}
+};
+function tPrefecture(pref){
+  return (PREFECTURE_I18N[pref] && PREFECTURE_I18N[pref][currentLang]) || pref;
+}
 
 let reviewsStore = JSON.parse(localStorage.getItem("sakemiru_reviews")||"{}");
 let voteStore = JSON.parse(localStorage.getItem("sakemiru_votes")||"{}");
@@ -1233,7 +1510,7 @@ function buildFilters(){
 
   const flavorRow = document.getElementById("flavorFilterRow");
   flavorRow.innerHTML = allFlavorTags().map(f=>{
-    const label = f==="all" ? t("typeAll") : f;
+    const label = f==="all" ? t("typeAll") : tFlavor(f);
     return `<button class="chip ${activeFilters.flavor===f?'active':''}" onclick="setFilter('flavor','${f}')">${label}</button>`;
   }).join("");
 
@@ -1352,7 +1629,7 @@ function cardHTML(s, data){
       <div class="cardTop">
         <div>
           <div class="cardName">${sakeName(s)}</div>
-          <div class="cardBrewery">${sakeBrewery(s)} ・ ${s.prefecture}</div>
+          <div class="cardBrewery">${sakeBrewery(s)} ・ ${tPrefecture(s.prefecture)}</div>
         </div>
         <div class="cardType">${t("type_"+s.type)}</div>
       </div>
@@ -1696,7 +1973,7 @@ function detailHTML(sake){
             <div class="nomitaiBadge" data-nomitai-count="${sake.id}">🍶 ${nomitaiCount(sake.id)}${t("nomitaiCountSuffix")}</div>
           </div>
         </div>
-        <div class="detailBrewery">${t("prefecture")}: ${sake.prefecture} ・ <a onclick="event.stopPropagation();filterByBrewery('${sake.breweryId}')">${sakeBrewery(sake)}</a></div>
+        <div class="detailBrewery">${t("prefecture")}: ${tPrefecture(sake.prefecture)} ・ <a onclick="event.stopPropagation();filterByBrewery('${sake.breweryId}')">${sakeBrewery(sake)}</a></div>
         <div class="factRow">
           <div class="factChip">${t("type_"+sake.type)}</div>
           <div class="factChip">${t("polishRate")} ${sake.seimaibuai}%</div>
