@@ -965,7 +965,10 @@ function sakeObjectToRow(s){
     amazon_query: s.amazonQuery,
     emoji: s.emoji,
     color: s.color,
-    updated_at: new Date().toISOString()
+    updated_at: new Date().toISOString(),
+    /* confirmedImage（実在確認済み画像）はcached_image列に保存し、他端末でも表示できるようにする。
+       Workerの定期更新があればそちらで上書きされる。 */
+    ...(s.confirmedImage ? {cached_image: s.confirmedImage} : {})
     /* cached_image / cached_price / cached_url / cached_updated_at はここでは書かない。
        それらはCloudflare Worker（Cron Trigger）だけが更新する専用領域のため、
        管理画面からの保存でうっかり空上書きしないようにする。 */
@@ -1467,11 +1470,15 @@ function initLangSelect(){
 
 function sakeName(sake){
   const tr = SAKE_I18N[sake.id] && SAKE_I18N[sake.id][currentLang];
-  return (tr && tr.name) || sake.name;
+  if(tr && tr.name) return tr.name;
+  if((currentLang==="en"||currentLang==="id") && sake.nameRomaji) return sake.nameRomaji;
+  return sake.name;
 }
 function sakeBrewery(sake){
   const tr = SAKE_I18N[sake.id] && SAKE_I18N[sake.id][currentLang];
-  return (tr && tr.brewery) || sake.brewery;
+  if(tr && tr.brewery) return tr.brewery;
+  if((currentLang==="en"||currentLang==="id") && sake.breweryRomaji) return sake.breweryRomaji;
+  return sake.brewery;
 }
 function sakeField(sake, field){
   const tr = SAKE_I18N[sake.id] && SAKE_I18N[sake.id][currentLang];
@@ -1612,10 +1619,18 @@ function cachedDataOf(s){
   };
 }
 
+/* 楽天画像は ?_ex=WxW で縮小版を取得できる。一覧は小さく、詳細は中サイズで読み込む。 */
+function thumbImage(url, size){
+  if(!url) return url;
+  if(/rakuten\.co\.jp|r10s\.jp/.test(url) && !url.includes("_ex=")){
+    return url + (url.includes("?") ? "&" : "?") + "_ex=" + size + "x" + size;
+  }
+  return url;
+}
 function cardHTML(s, data){
   const hasPhoto = !!(data && data.image);
   const imgStyle = hasPhoto
-    ? `background-image:url('${data.image}');background-size:cover;background-position:center;`
+    ? `background-image:url('${thumbImage(data.image,400)}');background-size:cover;background-position:center;`
     : `background:${s.color}`;
   const priceInfo = (data && data.price)
     ? {value: data.price, label: `（${t("rakutenPrice")}）`}
@@ -1964,7 +1979,7 @@ function detailHTML(sake){
 
   return `
     <div class="detailHero">
-      <div class="detailImg" id="detailImg-${sake.id}" style="${(sake.confirmedImage||sake.cachedImage) ? `background-image:url('${sake.confirmedImage||sake.cachedImage}');` : `background:${sake.color}`}">${(sake.confirmedImage||sake.cachedImage) ? "" : sake.emoji}</div>
+      <div class="detailImg" id="detailImg-${sake.id}" style="${(sake.confirmedImage||sake.cachedImage) ? `background-image:url('${thumbImage(sake.confirmedImage||sake.cachedImage,800)}');` : `background:${sake.color}`}">${(sake.confirmedImage||sake.cachedImage) ? "" : sake.emoji}</div>
       <div class="detailTitleBox">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
           <h2 style="margin:0;">${sakeName(sake)}</h2>
@@ -2022,7 +2037,7 @@ function detailHTML(sake){
           const isSelf = s.id===sake.id;
           return `
           <div class="miniCard ${isSelf?'isSelf':''}" onclick="openDetail('${s.id}')">
-            <div class="miniImg" style="${(s.confirmedImage||s.cachedImage) ? `background-image:url('${s.confirmedImage||s.cachedImage}');` : `background:${s.color}`}">${(s.confirmedImage||s.cachedImage) ? "" : s.emoji}</div>
+            <div class="miniImg" style="${(s.confirmedImage||s.cachedImage) ? `background-image:url('${thumbImage(s.confirmedImage||s.cachedImage,200)}');` : `background:${s.color}`}">${(s.confirmedImage||s.cachedImage) ? "" : s.emoji}</div>
             <div class="miniName">${sakeName(s)}</div>
             <div class="miniSub">¥${s.price.toLocaleString()}</div>
             <div class="miniGrade">${t("type_"+s.type)}</div>
@@ -2036,7 +2051,7 @@ function detailHTML(sake){
       <div class="horizList">
         ${similars.map(({sake:s,simPct})=>`
           <div class="miniCard" onclick="openDetail('${s.id}')">
-            <div class="miniImg" style="${(s.confirmedImage||s.cachedImage) ? `background-image:url('${s.confirmedImage||s.cachedImage}');` : `background:${s.color}`}">${(s.confirmedImage||s.cachedImage) ? "" : s.emoji}</div>
+            <div class="miniImg" style="${(s.confirmedImage||s.cachedImage) ? `background-image:url('${thumbImage(s.confirmedImage||s.cachedImage,200)}');` : `background:${s.color}`}">${(s.confirmedImage||s.cachedImage) ? "" : s.emoji}</div>
             <div class="miniName">${sakeName(s)}</div>
             <div class="miniSub">${sakeBrewery(s)}</div>
             <div class="simScore">${t("helpful")==="Helpful" ? "match" : "類似度"} ${simPct}%</div>
@@ -2577,11 +2592,23 @@ function importSakeJSON(){
     renderList();
     if(supabaseClient && sakemiruIsAdmin){
       showToast("✓ 読み込みました（"+parsed.length+"件）DBに保存中…");
-      Promise.all(parsed.map(item=>saveSakeToSupabase(item))).then(results=>{
+      const jobs = [];
+      parsed.forEach(item=>{
+        jobs.push(saveSakeToSupabase(item));
+        if(item.i18n){
+          Object.keys(item.i18n).forEach(lang=>{
+            jobs.push(saveSakeI18nToSupabase(item.id, lang, item.i18n[lang]));
+            if(!SAKE_I18N[item.id]) SAKE_I18N[item.id] = {};
+            SAKE_I18N[item.id][lang] = item.i18n[lang];
+          });
+        }
+      });
+      Promise.all(jobs).then(results=>{
         const okCount = results.filter(r=>r.ok).length;
-        showToast(okCount===parsed.length
-          ? "✓ DBに保存しました（"+okCount+"件・全員に反映されます）"
-          : "⚠ DB保存は"+okCount+"/"+parsed.length+"件でした");
+        showToast(okCount===results.length
+          ? "✓ DBに保存しました（"+parsed.length+"件・全員に反映されます）"
+          : "⚠ DB保存は"+okCount+"/"+results.length+"件でした");
+        renderList();
       });
     }else{
       showToast("✓ 読み込みました（"+parsed.length+"件・この端末のみ。DBに反映するには管理者ログインが必要）");
