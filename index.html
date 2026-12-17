@@ -953,6 +953,8 @@ function sakeRowToObject(row){
        ページを開くたびに楽天APIへ問い合わせる必要がなくなる。 */
     cachedImage: row.cached_image || "",
     cachedPrice: row.cached_price || "",
+    rakutenPrice: row.cached_price || "",
+    rakutenUrl: row.cached_url || "",
     cachedUrl: row.cached_url || "",
     cachedUpdatedAt: row.cached_updated_at || null
   };
@@ -1677,11 +1679,11 @@ async function renderList(){
 /* sakeオブジェクトから、cardHTML/detailHTMLが期待する {image, price, url} 形式を作る。
    confirmedImage（手動確認済み画像）を最優先し、次にキャッシュ済みの楽天データを使う。 */
 function cachedDataOf(s){
-  if(!s.cachedImage && !s.cachedPrice && !s.confirmedImage) return null;
+  if(!s.cachedImage && !s.cachedPrice && !s.confirmedImage && !s.rakutenPrice) return null;
   return {
     image: s.confirmedImage || s.cachedImage || null,
-    price: s.cachedPrice || null,
-    url: s.cachedUrl || null
+    price: s.cachedPrice || s.rakutenPrice || null,
+    url: s.cachedUrl || s.rakutenUrl || null
   };
 }
 
@@ -2058,7 +2060,7 @@ function detailHTML(sake){
           <div class="factChip">${t("type_"+sake.type)}</div>
           <div class="factChip">${t("polishRate")} ${sake.seimaibuai}%</div>
           <div class="factChip">${t("regularPrice")} ¥${sake.price.toLocaleString()}</div>
-          <div class="factChip" id="priceChip-${sake.id}">${sake.cachedPrice ? `${t("rakutenPrice")} ${sake.cachedPrice}` : `${t("rakutenPrice")} —`}</div>
+          <div class="factChip" id="priceChip-${sake.id}">${(sake.cachedPrice||sake.rakutenPrice) ? `${t("rakutenPrice")} ${sake.cachedPrice||sake.rakutenPrice}` : `${t("rakutenPrice")} —`}</div>
         </div>
       </div>
     </div>
@@ -2068,7 +2070,7 @@ function detailHTML(sake){
         🛒 ${t("buyAmazon")}<br><small id="buyPriceLabel-${sake.id}"></small>
       </a>
       <a class="buyBtn" id="rakutenBtn-${sake.id}" href="${rakutenUrl(sake)}" target="_blank" rel="noopener nofollow sponsored" style="background:#bf0000;">
-        🛒 ${t("buyRakuten")}<br><small id="rakutenPriceLabel-${sake.id}">${sake.cachedPrice ? `${t("rakutenPrice")} ${sake.cachedPrice}` : ""}</small>
+        🛒 ${t("buyRakuten")}<br><small id="rakutenPriceLabel-${sake.id}">${(sake.cachedPrice||sake.rakutenPrice) ? `${t("rakutenPrice")} ${sake.cachedPrice||sake.rakutenPrice}` : ""}</small>
       </a>
     </div>
     <div class="section" style="padding-top:0;">
