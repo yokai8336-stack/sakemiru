@@ -599,7 +599,8 @@ const I18N = {
   wikiTitle:"Wikipediaで調べる",
   sec_ranking:"🔥 ノミタイ・ランキング", nomitaiCountSuffix:"人がノミタイ",
   sortLabel:"並び替え", sort_default:"おすすめ順", sort_nomitai:"ノミタイが多い順",
-  sort_priceAsc:"価格が安い順", sort_priceDesc:"価格が高い順"
+  sort_priceAsc:"価格が安い順", sort_priceDesc:"価格が高い順",
+  sort_diffDesc:"入手困難な順", sort_diffAsc:"入手しやすい順"
 },
 "en":{
   brandName:"SAKE<span>MIRU</span>", brandSub:"Where curiosity about sake begins",
@@ -639,7 +640,8 @@ const I18N = {
   wikiTitle:"Look up on Wikipedia",
   sec_ranking:"🔥 Most wanted to drink", nomitaiCountSuffix:" want to try this",
   sortLabel:"Sort by", sort_default:"Recommended", sort_nomitai:"Most wanted to drink",
-  sort_priceAsc:"Price: low to high", sort_priceDesc:"Price: high to low"
+  sort_priceAsc:"Price: low to high", sort_priceDesc:"Price: high to low",
+  sort_diffDesc:"Hardest to get first", sort_diffAsc:"Easiest to get first"
 },
 "zh-CN":{
   brandName:"清酒<span>镜</span>", brandSub:"当你开始对日本酒感兴趣时",
@@ -673,6 +675,9 @@ const I18N = {
   difficultyNote:"入手难度指标衡量按标价购买的难易程度。数值越高，代表越容易售罄、需抽签或被溢价交易。",
   votePrefix:"为该评分投票：", polishRate:"精米步合", prefecture:"产地", price:"官方定价（含税）", taxIncl:"含税",
   rakutenPrice:"乐天价格", priceReference:"参考价格・含税",
+  sortLabel:"排序", sort_default:"推荐顺序", sort_nomitai:"想喝人数多优先", sort_priceAsc:"价格低优先", sort_priceDesc:"价格高优先",
+  sort_diffDesc:"入手难度高优先", sort_diffAsc:"入手难度低优先",
+  sec_ranking:"🔥 想喝排行榜", nomitaiCountSuffix:"人想喝",
   addSakeModalTitle:"新酒款调研提示词",
   addSakeModalBody:"复制下方文本并粘贴到新的Claude对话中，它会调研一款真实日本酒并按本站JSON格式返回数据。",
   amazonNote:"商品图片通过乐天市场API或Amazon官方Product Advertising API获取。管理后台未接入API前，以自绘图标代替显示。",
@@ -710,6 +715,9 @@ const I18N = {
   difficultyNote:"入手難度衡量按標價購買的容易程度。數值越高，代表越容易售罄、需抽籤或被溢價交易。",
   votePrefix:"為此評分投票：", polishRate:"精米步合", prefecture:"產地", price:"官方定價（含稅）", taxIncl:"含稅",
   rakutenPrice:"樂天價格", priceReference:"參考價格・含稅",
+  sortLabel:"排序", sort_default:"推薦順序", sort_nomitai:"想喝人數多優先", sort_priceAsc:"價格低優先", sort_priceDesc:"價格高優先",
+  sort_diffDesc:"入手難度高優先", sort_diffAsc:"入手難度低優先",
+  sec_ranking:"🔥 想喝排行榜", nomitaiCountSuffix:"人想喝",
   addSakeModalTitle:"新酒款調查提示詞",
   addSakeModalBody:"複製下方文字並貼到新的Claude對話中，它會調查一款真實日本酒並依本站JSON格式回傳資料。",
   amazonNote:"商品圖片透過樂天市場API或Amazon官方Product Advertising API取得。管理後台尚未串接API前，以自繪圖示代替顯示。",
@@ -747,6 +755,9 @@ const I18N = {
   difficultyNote:"구매 난이도는 정가 그대로 구매 가능한 정도를 나타내는 독자 지표입니다. 수치가 높을수록 품절·추첨 판매 등으로 정가 구매가 어려운 경향이 있습니다.",
   votePrefix:"평점에 투표:", polishRate:"정미보합", prefecture:"산지", price:"정가(세금 포함)", taxIncl:"세금 포함",
   rakutenPrice:"라쿠텐 가격", priceReference:"참고 가격・세금 포함",
+  sortLabel:"정렬", sort_default:"추천순", sort_nomitai:"마시고 싶은 사람 많은 순", sort_priceAsc:"가격 낮은 순", sort_priceDesc:"가격 높은 순",
+  sort_diffDesc:"구하기 어려운 순", sort_diffAsc:"구하기 쉬운 순",
+  sec_ranking:"🔥 마시고 싶은 랭킹", nomitaiCountSuffix:"명이 마시고 싶어해요",
   addSakeModalTitle:"신규 銘柄 추가 프롬프트",
   addSakeModalBody:"아래 텍스트를 복사해 새 Claude 대화에 붙여넣으세요. 실제 사케를 조사해 이 사이트의 JSON 형식으로 데이터를 만들어 줍니다.",
   amazonNote:"상품 이미지는 라쿠텐 이치바 API 또는 Amazon 공식 Product Advertising API를 통해 가져옵니다. 관리자 설정에서 API를 연결하기 전까지는 자체 제작 아이콘으로 대체 표시됩니다.",
@@ -784,6 +795,8 @@ const I18N = {
   difficultyNote:"Skor kelangkaan menunjukkan seberapa mudah botol ini dibeli seharga label. Semakin tinggi, semakin sering habis, dijual via undian, atau diperjualbelikan di atas harga eceran.",
   votePrefix:"Beri suara untuk skor ini:", polishRate:"Rasio penggilingan", prefecture:"Daerah", price:"Harga Resmi (termasuk pajak)", taxIncl:"termasuk pajak",
   rakutenPrice:"Harga Rakuten", priceReference:"Harga referensi, termasuk pajak",
+  sortLabel:"Urutkan", sort_default:"Rekomendasi", sort_nomitai:"Paling ingin diminum", sort_priceAsc:"Harga terendah", sort_priceDesc:"Harga tertinggi", sort_diffDesc:"Paling sulit didapat", sort_diffAsc:"Paling mudah didapat",
+  sec_ranking:"🔥 Peringkat ingin diminum", nomitaiCountSuffix:" orang ingin mencoba",
   addSakeModalTitle:"Prompt riset botol baru",
   addSakeModalBody:"Salin teks di bawah dan tempel ke percakapan Claude baru. Ia akan meriset sake asli dan mengembalikan data dalam format JSON situs ini.",
   amazonNote:"Gambar produk diambil lewat Rakuten Ichiba API atau Amazon Product Advertising API resmi. Sebelum API terhubung di pengaturan admin, ikon buatan sendiri ditampilkan sebagai gantinya.",
@@ -1470,7 +1483,9 @@ const SORT_MODES = [
   {key:"default", labelKey:"sort_default"},
   {key:"nomitai", labelKey:"sort_nomitai"},
   {key:"priceAsc", labelKey:"sort_priceAsc"},
-  {key:"priceDesc", labelKey:"sort_priceDesc"}
+  {key:"priceDesc", labelKey:"sort_priceDesc"},
+  {key:"diffDesc", labelKey:"sort_diffDesc"},
+  {key:"diffAsc", labelKey:"sort_diffAsc"}
 ];
 let currentDetailId = null;
 
@@ -1599,6 +1614,10 @@ function filteredSake(){
     items.sort((a,b)=>a.price-b.price);
   }else if(activeFilters.sort==="priceDesc"){
     items.sort((a,b)=>b.price-a.price);
+  }else if(activeFilters.sort==="diffDesc"){
+    items.sort((a,b)=>displayScore(b,'difficulty')-displayScore(a,'difficulty'));
+  }else if(activeFilters.sort==="diffAsc"){
+    items.sort((a,b)=>displayScore(a,'difficulty')-displayScore(b,'difficulty'));
   }else if(activeFilters.sort==="default"){
     /* おすすめ順：自分がノミタイした銘柄がある場合は、それらと味わいが近い順に
        並べる（すでにノミタイ済みの銘柄自体は除く）。ノミタイが0件のときは
@@ -2024,7 +2043,7 @@ function detailHTML(sake){
 
   return `
     <div class="detailHero">
-      <div class="detailImg" id="detailImg-${sake.id}" style="${(sake.confirmedImage||sake.cachedImage) ? `background-image:url('${thumbImage(sake.confirmedImage||sake.cachedImage,800)}');` : `background:${sake.color}`}">${(sake.confirmedImage||sake.cachedImage) ? "" : sake.emoji}</div>
+      <div class="detailImg" id="detailImg-${sake.id}" style="${(sake.confirmedImage||sake.cachedImage) ? `background-image:url('${thumbImage(sake.confirmedImage||sake.cachedImage,400)}');` : `background:${sake.color}`}">${(sake.confirmedImage||sake.cachedImage) ? "" : sake.emoji}</div>
       <div class="detailTitleBox">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
           <h2 style="margin:0;">${sakeName(sake)}</h2>
