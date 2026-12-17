@@ -981,7 +981,9 @@ function sakeObjectToRow(s){
     updated_at: new Date().toISOString(),
     /* confirmedImage（実在確認済み画像）はcached_image列に保存し、他端末でも表示できるようにする。
        Workerの定期更新があればそちらで上書きされる。 */
-    ...(s.confirmedImage ? {cached_image: s.confirmedImage} : {})
+    ...(s.confirmedImage ? {cached_image: s.confirmedImage} : {}),
+    ...(s.rakutenPrice ? {cached_price: s.rakutenPrice} : {}),
+    ...(s.rakutenUrl ? {cached_url: s.rakutenUrl} : {})
     /* cached_image / cached_price / cached_url / cached_updated_at はここでは書かない。
        それらはCloudflare Worker（Cron Trigger）だけが更新する専用領域のため、
        管理画面からの保存でうっかり空上書きしないようにする。 */
