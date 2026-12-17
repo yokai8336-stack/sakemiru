@@ -592,7 +592,7 @@ const I18N = {
   ratingsSub:"口コミの評価が、表示スコアの約半分に反映されます",
   difficultyNote:"入手困難度は「定価のまま店頭・通販で買える度合い」を示す独自指標です。数値が高いほど、プレミア化・抽選販売などで定価入手が難しい傾向にあります。",
   votePrefix:"評価に投票：", polishRate:"精米歩合", prefecture:"産地", price:"定価（税込）", taxIncl:"税込",
-  rakutenPrice:"楽天価格", priceReference:"参考価格・税込",
+  rakutenPrice:"楽天価格", regularPrice:"正規価格", priceReference:"参考価格・税込",
   addSakeModalTitle:"新規銘柄 追加用プロンプト",
   addSakeModalBody:"下のテキストをコピーし、新しいClaudeの会話に貼り付けてください。実在する日本酒を調べ、このサイトのJSON形式でデータを作成してくれます。",
   amazonNote:"※商品画像は事前に実在確認した画像を固定表示しています。価格・購入リンクは楽天APIから取得し、約30日間キャッシュした値を表示します（Amazon側はPA-API接続時のみ）。",
@@ -633,7 +633,7 @@ const I18N = {
   ratingsSub:"Reader reviews feed back into roughly half of the displayed score",
   difficultyNote:"Scarcity score reflects how easily this bottle can be bought at its listed retail price. Higher values mean it tends to sell out, go to lottery sales, or trade above retail.",
   votePrefix:"Vote on this rating:", polishRate:"Polishing ratio", prefecture:"Region", price:"Retail Price (tax incl.)", taxIncl:"tax incl.",
-  rakutenPrice:"Rakuten Price", priceReference:"Reference price, tax incl.",
+  rakutenPrice:"Rakuten Price", regularPrice:"List price", priceReference:"Reference price, tax incl.",
   addSakeModalTitle:"New bottle research prompt",
   addSakeModalBody:"Copy the text below and paste it into a new Claude conversation. It will research a real sake and return data in this site's JSON format.",
   amazonNote:"Product images are fixed to a manually verified photo. Price and purchase links are fetched from the Rakuten API and cached for about 30 days (Amazon links only when PA-API is connected).",
@@ -674,7 +674,7 @@ const I18N = {
   ratingsSub:"用户评价约以一半权重反映到显示分数中",
   difficultyNote:"入手难度指标衡量按标价购买的难易程度。数值越高，代表越容易售罄、需抽签或被溢价交易。",
   votePrefix:"为该评分投票：", polishRate:"精米步合", prefecture:"产地", price:"官方定价（含税）", taxIncl:"含税",
-  rakutenPrice:"乐天价格", priceReference:"参考价格・含税",
+  rakutenPrice:"乐天价格", regularPrice:"官方价格", priceReference:"参考价格・含税",
   sortLabel:"排序", sort_default:"推荐顺序", sort_nomitai:"想喝人数多优先", sort_priceAsc:"价格低优先", sort_priceDesc:"价格高优先",
   sort_diffDesc:"入手难度高优先", sort_diffAsc:"入手难度低优先",
   sec_ranking:"🔥 想喝排行榜", nomitaiCountSuffix:"人想喝",
@@ -714,7 +714,7 @@ const I18N = {
   ratingsSub:"讀者評論約以一半權重反映到顯示分數中",
   difficultyNote:"入手難度衡量按標價購買的容易程度。數值越高，代表越容易售罄、需抽籤或被溢價交易。",
   votePrefix:"為此評分投票：", polishRate:"精米步合", prefecture:"產地", price:"官方定價（含稅）", taxIncl:"含稅",
-  rakutenPrice:"樂天價格", priceReference:"參考價格・含稅",
+  rakutenPrice:"樂天價格", regularPrice:"官方價格", priceReference:"參考價格・含稅",
   sortLabel:"排序", sort_default:"推薦順序", sort_nomitai:"想喝人數多優先", sort_priceAsc:"價格低優先", sort_priceDesc:"價格高優先",
   sort_diffDesc:"入手難度高優先", sort_diffAsc:"入手難度低優先",
   sec_ranking:"🔥 想喝排行榜", nomitaiCountSuffix:"人想喝",
@@ -754,7 +754,7 @@ const I18N = {
   ratingsSub:"리뷰 평가가 표시 점수의 약 절반에 반영됩니다",
   difficultyNote:"구매 난이도는 정가 그대로 구매 가능한 정도를 나타내는 독자 지표입니다. 수치가 높을수록 품절·추첨 판매 등으로 정가 구매가 어려운 경향이 있습니다.",
   votePrefix:"평점에 투표:", polishRate:"정미보합", prefecture:"산지", price:"정가(세금 포함)", taxIncl:"세금 포함",
-  rakutenPrice:"라쿠텐 가격", priceReference:"참고 가격・세금 포함",
+  rakutenPrice:"라쿠텐 가격", regularPrice:"정가", priceReference:"참고 가격・세금 포함",
   sortLabel:"정렬", sort_default:"추천순", sort_nomitai:"마시고 싶은 사람 많은 순", sort_priceAsc:"가격 낮은 순", sort_priceDesc:"가격 높은 순",
   sort_diffDesc:"구하기 어려운 순", sort_diffAsc:"구하기 쉬운 순",
   sec_ranking:"🔥 마시고 싶은 랭킹", nomitaiCountSuffix:"명이 마시고 싶어해요",
@@ -794,7 +794,7 @@ const I18N = {
   ratingsSub:"Ulasan pembaca memengaruhi sekitar separuh dari skor yang ditampilkan",
   difficultyNote:"Skor kelangkaan menunjukkan seberapa mudah botol ini dibeli seharga label. Semakin tinggi, semakin sering habis, dijual via undian, atau diperjualbelikan di atas harga eceran.",
   votePrefix:"Beri suara untuk skor ini:", polishRate:"Rasio penggilingan", prefecture:"Daerah", price:"Harga Resmi (termasuk pajak)", taxIncl:"termasuk pajak",
-  rakutenPrice:"Harga Rakuten", priceReference:"Harga referensi, termasuk pajak",
+  rakutenPrice:"Harga Rakuten", regularPrice:"Harga resmi", priceReference:"Harga referensi, termasuk pajak",
   sortLabel:"Urutkan", sort_default:"Rekomendasi", sort_nomitai:"Paling ingin diminum", sort_priceAsc:"Harga terendah", sort_priceDesc:"Harga tertinggi", sort_diffDesc:"Paling sulit didapat", sort_diffAsc:"Paling mudah didapat",
   sec_ranking:"🔥 Peringkat ingin diminum", nomitaiCountSuffix:" orang ingin mencoba",
   addSakeModalTitle:"Prompt riset botol baru",
@@ -1696,9 +1696,8 @@ function cardHTML(s, data){
   const imgStyle = hasPhoto
     ? `background-image:url('${thumbImage(data.image,400)}');background-size:cover;background-position:center;`
     : `background:${s.color}`;
-  const priceInfo = (data && data.price)
-    ? {value: data.price, label: `（${t("rakutenPrice")}）`}
-    : {value: "¥"+s.price.toLocaleString(), label: `（${t("priceReference")}）`};
+  const priceHTML = `<div class="cardPrice">¥${s.price.toLocaleString()}<span class="cardPriceTax">（${t("regularPrice")}）</span></div>`
+    + ((data && data.price) ? `<div class="cardPrice" style="color:#bf0000;">${data.price}<span class="cardPriceTax">（${t("rakutenPrice")}）</span></div>` : "");
   return `
   <div class="card" onclick="openDetail('${s.id}')">
     <div class="cardImg" style="${imgStyle}">${hasPhoto ? "" : s.emoji}
@@ -1721,7 +1720,7 @@ function cardHTML(s, data){
         <div class="gaugeTrack diff"><div class="gaugeDot" style="left:${displayScore(s,'difficulty')/5*100}%;"></div></div>
       </div>
       <div class="cardMeta">
-        <div class="cardPrice">${priceInfo.value}<span class="cardPriceTax">${priceInfo.label}</span></div>
+        <div>${priceHTML}</div>
         <div class="nomitaiBadge" data-nomitai-count="${s.id}">🍶 ${nomitaiCount(s.id)}${t("nomitaiCountSuffix")}</div>
       </div>
     </div>
@@ -2056,7 +2055,8 @@ function detailHTML(sake){
         <div class="factRow">
           <div class="factChip">${t("type_"+sake.type)}</div>
           <div class="factChip">${t("polishRate")} ${sake.seimaibuai}%</div>
-          <div class="factChip" id="priceChip-${sake.id}">${sake.cachedPrice ? `${t("rakutenPrice")} ${sake.cachedPrice}` : `${t("priceReference")} ¥${sake.price.toLocaleString()}`}</div>
+          <div class="factChip">${t("regularPrice")} ¥${sake.price.toLocaleString()}</div>
+          <div class="factChip" id="priceChip-${sake.id}">${sake.cachedPrice ? `${t("rakutenPrice")} ${sake.cachedPrice}` : `${t("rakutenPrice")} —`}</div>
         </div>
       </div>
     </div>
