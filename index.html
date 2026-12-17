@@ -2575,7 +2575,17 @@ function importSakeJSON(){
     renderAdminSakeList();
     buildFilters();
     renderList();
-    showToast("✓ 読み込みました（"+parsed.length+"件）");
+    if(supabaseClient && sakemiruIsAdmin){
+      showToast("✓ 読み込みました（"+parsed.length+"件）DBに保存中…");
+      Promise.all(parsed.map(item=>saveSakeToSupabase(item))).then(results=>{
+        const okCount = results.filter(r=>r.ok).length;
+        showToast(okCount===parsed.length
+          ? "✓ DBに保存しました（"+okCount+"件・全員に反映されます）"
+          : "⚠ DB保存は"+okCount+"/"+parsed.length+"件でした");
+      });
+    }else{
+      showToast("✓ 読み込みました（"+parsed.length+"件・この端末のみ。DBに反映するには管理者ログインが必要）");
+    }
   }catch(e){
     showToast("JSONの読み込みに失敗しました: "+e.message);
   }
