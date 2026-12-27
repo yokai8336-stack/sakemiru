@@ -14,17 +14,25 @@ function escapeXml(str) {
 export async function onRequestGet() {
   let sakeRows = [];
   try {
-    const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/sake?select=id,updated_at`,
+    // PostgRESTの既定上限1000件を超えて全件取得するため、rangeでページングする
+    const pageSize = 1000;
+    for (let from = 0; ; from += pageSize) {
+      const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/sake?select=id,updated_at&order=id.asc`,
       {
         headers: {
           apikey: SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+            "Range-Unit": "items",
+            Range: `${from}-${from + pageSize - 1}`,
         }
       }
     );
-    if (res.ok) {
-      sakeRows = await res.json();
+    if (!res.ok) break;
+      const rows = await res.json();
+      if (!rows || rows.length === 0) break;
+      sakeRows = sakeRows.concat(rows);
+      if (rows.length < pageSize) break;
     }
   } catch (e) {
     // Supabaseに到達できない場合はトップページのみのサイトマップを返す
